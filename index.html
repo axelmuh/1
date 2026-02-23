@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- META PENTING UNTUK WEBVIEW / RESPONSIF -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>memori · ocean depth [webview]</title>
+    <style>
+        /* RESET DAN DASAR 100% UNTUK WEBVIEW */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent; /* hilangkan highlight tap di android */
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            background-color: #0A1F44; /* deep sea */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;  /* diatur oleh container */
+        }
+
+        /* KONDULAR WEBVIEW FIX: pastikan tidak overflow */
+        body {
+            padding: 8px;  /* ruang kecil untuk napas, tapi aman */
+        }
+
+        /* WRAPPER UTAMA - FLEKSIBLE, TIDAK MELEBIHI LAYAR */
+        .game-wrapper {
+            width: 100%;
+            max-width: 780px;  /* tetap maks untuk tablet/desktop */
+            background-color: #1A2E5C; /* ocean blue */
+            border-radius: max(24px, min(5vw, 42px));  /* responsif border */
+            padding: clamp(16px, 4vw, 32px);  /* padding minimal 16px, maks 32px */
+            box-shadow: 0 20px 40px rgba(0, 10, 30, 0.8), inset 0 1px 2px rgba(255,255,255,0.1);
+            border: 1px solid #2D4480;
+            transition: all 0.2s;
+        }
+
+        /* HEADER dengan flex wrap agar tidak semrawut di layar kecil */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px 8px;
+            margin-bottom: clamp(16px, 3.5vw, 28px);
+            padding: 0 2px;
+        }
+
+        .title-section {
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 6px 8px;
+        }
+
+        .title-section h1 {
+            font-size: clamp(1.5rem, 6vw, 2.2rem);  /* responsif: min 1.5rem, max 2.2rem */
+            font-weight: 500;
+            background: linear-gradient(135deg, #8AC6D0, #48CAE4);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 5px #0A2A5A;
+            line-height: 1.2;
+        }
+
+        .title-section span {
+            color: #8AC6D0;
+            font-size: clamp(0.7rem, 3vw, 0.9rem);
+            font-weight: 300;
+            background: #0A2A5A;
+            padding: 4px 10px;
+            border-radius: 40px;
+            border: 1px solid #48CAE4;
+            white-space: nowrap;
+        }
+
+        /* PANEL STATISTIK */
+        .stats-panel {
+            display: flex;
+            gap: clamp(12px, 3vw, 24px);
+            background: #0A2A5A;
+            padding: clamp(6px, 2vw, 12px) clamp(12px, 3vw, 22px);
+            border-radius: 40px;
+            border: 1px solid #48CAE4;
+            box-shadow: inset 0 2px 5px #041A38;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .stat {
+            display: flex;
+            align-items: baseline;
+            gap: 4px 6px;
+        }
+
+        .stat-label {
+            color: #8AC6D0;
+            font-size: clamp(0.75rem, 2.5vw, 0.9rem);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 300;
+            white-space: nowrap;
+        }
+
+        .stat-number {
+            color: #F8F9FA;
+            font-size: clamp(1.3rem, 5vw, 1.8rem);
+            font-weight: 600;
+            line-height: 1;
+            text-shadow: 0 0 8px #48CAE4;
+        }
+
+        /* TOMBOL RESET MUTIARA */
+        .btn-reset {
+            background: #1A4A7A;
+            border: none;
+            color: #8AC6D0;
+            width: clamp(44px, 10vw, 56px);
+            height: clamp(44px, 10vw, 56px);
+            border-radius: 50%;
+            font-size: clamp(1.6rem, 6vw, 2rem);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.15s;
+            border: 2px solid #48CAE4;
+            box-shadow: 0 clamp(4px, 1.5vw, 8px) 0 #0A2A5A, 0 0 10px #48CAE4;
+            flex-shrink: 0;
+            padding: 0;
+        }
+
+        .btn-reset:active {
+            transform: translateY(clamp(3px, 1vw, 6px));
+            box-shadow: 0 clamp(1px, 0.5vw, 3px) 0 #0A2A5A, 0 0 15px #48CAE4;
+        }
+
+        /* GRID MEMORY - PASTI 4 KOLOM DENGAN GAP RESPONSIF */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);  /* selalu 4 kolom */
+            gap: clamp(8px, 2vw, 16px);  /* jarak kartu responsif */
+            margin: clamp(16px, 4vw, 30px) 0 clamp(12px, 3vw, 20px);
+        }
+
+        /* KARTU DENGAN ASPECT RATIO KOTAK SEMPURNA */
+        .card {
+            aspect-ratio: 1/1;
+            background: #0A2A5A;
+            border-radius: clamp(14px, 3.5vw, 24px);  /* border melengkung responsif */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.15s ease;
+            border: 2px solid #2D5F8C;
+            box-shadow: 0 clamp(6px, 2vw, 12px) 0 #041A38, 0 4px 12px rgba(0,0,0,0.7);
+            transform: translateY(0);
+            -webkit-touch-callout: none;
+        }
+
+        /* efek hover hanya untuk device non-touch (optional, tidak merusak) */
+        @media (hover: hover) {
+            .card:hover {
+                border-color: #48CAE4;
+                transform: translateY(-4px);
+                box-shadow: 0 clamp(8px, 2.5vw, 14px) 0 #041A38, 0 8px 18px black;
+            }
+        }
+
+        .card:active {
+            transform: translateY(clamp(3px, 1vw, 6px));
+            box-shadow: 0 clamp(3px, 1vw, 6px) 0 #041A38, 0 4px 10px black;
+        }
+
+        /* konten emoji / ? */
+        .card-content {
+            font-size: clamp(2rem, 8vw, 3.5rem);  /* emoji selalu proporsional */
+            line-height: 1;
+            filter: drop-shadow(0 4px 3px black);
+            transition: 0.1s;
+            color: #F8F9FA;
+            user-select: none;
+        }
+
+        .card.flipped .card-content {
+            color: #FF9F1C;
+            text-shadow: 0 0 10px #FF9F1C;
+        }
+
+        .card.matched {
+            border-color: #FF9F1C;
+            background: #1A5F7A;
+            box-shadow: 0 clamp(4px, 1.5vw, 8px) 0 #0A3A50, 0 0 20px #FF9F1C;
+            cursor: default;
+            opacity: 0.95;
+            transform: scale(0.98);
+            animation: gentleWave 2s infinite ease-in-out;
+            pointer-events: none;  /* tidak bisa diklik sama sekali */
+        }
+
+        @keyframes gentleWave {
+            0% { border-color: #FF9F1C; box-shadow: 0 clamp(4px,1.5vw,8px) 0 #0A3A50, 0 0 15px #FF9F1C; }
+            50% { border-color: #48CAE4; box-shadow: 0 clamp(4px,1.5vw,8px) 0 #0A3A50, 0 0 25px #48CAE4; }
+            100% { border-color: #FF9F1C; box-shadow: 0 clamp(4px,1.5vw,8px) 0 #0A3A50, 0 0 15px #FF9F1C; }
+        }
+
+        /* footer */
+        .footer {
+            display: flex;
+            justify-content: center;
+            color: #48CAE4;
+            font-size: clamp(0.7rem, 2.5vw, 0.85rem);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            opacity: 0.9;
+            text-shadow: 0 2px 4px #0A1F44;
+        }
+
+        .footer span::before {
+            content: '🌊';
+            margin-right: 6px;
+            opacity: 0.8;
+            font-size: 0.9em;
+        }
+
+        .footer span::after {
+            content: '🌊';
+            margin-left: 6px;
+            opacity: 0.8;
+            font-size: 0.9em;
+        }
+
+        /* layar sangat kecil (hp < 360px) */
+        @media (max-width: 360px) {
+            .game-wrapper {
+                padding: 12px;
+            }
+            .header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .title-section {
+                justify-content: center;
+            }
+            .stats-panel {
+                justify-content: space-around;
+            }
+            .btn-reset {
+                align-self: center;
+            }
+        }
+
+        /* landscape mode di hp kecil */
+        @media (max-height: 500px) and (orientation: landscape) {
+            .game-wrapper {
+                padding: 8px;
+            }
+            .memory-grid {
+                gap: 6px;
+                margin: 8px 0;
+            }
+            .card-content {
+                font-size: clamp(1.6rem, 6vh, 2.8rem);
+            }
+            .header {
+                margin-bottom: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- APLIKASI UTAMA - OCEAN DEPTH UNTUK KONDULAR WEBVIEW -->
+    <div class="game-wrapper">
+        <div class="header">
+            <div class="title-section">
+                <h1>🐚 kedalaman</h1>
+                <span>webview</span>
+            </div>
+            <div class="stats-panel">
+                <div class="stat">
+                    <span class="stat-label">gerak</span>
+                    <span class="stat-number" id="moveDisplay">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">sisa</span>
+                    <span class="stat-number" id="pairDisplay">8</span>
+                </div>
+            </div>
+            <button class="btn-reset" id="resetGameBtn" aria-label="reset">↻</button>
+        </div>
+
+        <!-- GRID 4x4 (8 pasang) -->
+        <div class="memory-grid" id="memoryGrid"></div>
+
+        <div class="footer">
+            <span>samudra memori</span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // 8 pasang makhluk laut
+            const SEA_CREATURES = ['🐠','🐟','🐡','🐙','🦑','🐬','🐳','🦀'];
+            const TOTAL_PAIRS = 8;
+            const TOTAL_CARDS = TOTAL_PAIRS * 2;
+
+            // elemen DOM
+            const gridEl = document.getElementById('memoryGrid');
+            const moveSpan = document.getElementById('moveDisplay');
+            const pairSpan = document.getElementById('pairDisplay');
+            const resetBtn = document.getElementById('resetGameBtn');
+
+            // state
+            let cardsValues = [];
+            let matched = new Array(TOTAL_CARDS).fill(false);
+            let flippedIndices = [];
+            let lock = false;
+            let moves = 0;
+            let pairsFound = 0;
+
+            function updateStats() {
+                moveSpan.textContent = moves;
+                pairSpan.textContent = TOTAL_PAIRS - pairsFound;
+            }
+
+            function shuffleArray(arr) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            function initGame() {
+                // buat deck: setiap emoji 2x
+                let deck = [];
+                SEA_CREATURES.forEach(em => { deck.push(em, em); });
+                cardsValues = shuffleArray(deck.slice());
+                matched.fill(false);
+                flippedIndices = [];
+                lock = false;
+                moves = 0;
+                pairsFound = 0;
+                updateStats();
+                renderBoard();
+            }
+
+            function renderBoard() {
+                let html = '';
+                for (let i = 0; i < TOTAL_CARDS; i++) {
+                    const emoji = cardsValues[i];
+                    const isMatched = matched[i];
+                    let cardClass = 'card';
+                    if (isMatched) cardClass += ' matched';
+                    const content = isMatched ? emoji : '?';
+                    html += `<div class="${cardClass}" data-index="${i}" data-emoji="${emoji}">
+                        <span class="card-content">${content}</span>
+                    </div>`;
+                }
+                gridEl.innerHTML = html;
+                document.querySelectorAll('.card').forEach(card => {
+                    card.addEventListener('click', cardClickHandler);
+                });
+            }
+
+            function cardClickHandler(e) {
+                const card = e.currentTarget;
+                const index = parseInt(card.dataset.index, 10);
+
+                if (lock) return;
+                if (matched[index]) return;
+                if (flippedIndices.includes(index)) return;
+                if (flippedIndices.length === 2) return; // amankan
+
+                // buka kartu
+                openCard(card, index);
+                flippedIndices.push(index);
+
+                // jika sudah 2, proses
+                if (flippedIndices.length === 2) {
+                    moves++;
+                    updateStats();
+
+                    const idxA = flippedIndices[0];
+                    const idxB = flippedIndices[1];
+                    const isMatch = (cardsValues[idxA] === cardsValues[idxB]);
+
+                    if (isMatch) {
+                        // cocok
+                        matched[idxA] = true;
+                        matched[idxB] = true;
+                        pairsFound++;
+                        updateStats();
+
+                        // update visual
+                        const cardA = document.querySelector(`.card[data-index="${idxA}"]`);
+                        const cardB = document.querySelector(`.card[data-index="${idxB}"]`);
+                        if (cardA) {
+                            cardA.classList.add('matched');
+                            cardA.classList.remove('flipped');
+                            cardA.querySelector('.card-content').textContent = cardsValues[idxA];
+                        }
+                        if (cardB) {
+                            cardB.classList.add('matched');
+                            cardB.classList.remove('flipped');
+                            cardB.querySelector('.card-content').textContent = cardsValues[idxB];
+                        }
+
+                        flippedIndices = [];
+
+                        if (pairsFound === TOTAL_PAIRS) {
+                            setTimeout(() => {
+                                alert('🌊✨ semua makhluk laut berkumpul! ✨🐚');
+                            }, 80);
+                        }
+                    } else {
+                        // tidak cocok
+                        lock = true;
+                        setTimeout(() => {
+                            closeCards(flippedIndices);
+                            flippedIndices = [];
+                            lock = false;
+                        }, 750); // sedikit lebih cepat untuk responsif
+                    }
+                }
+            }
+
+            function openCard(cardEl, idx) {
+                const span = cardEl.querySelector('.card-content');
+                if (span) span.textContent = cardsValues[idx];
+                cardEl.classList.add('flipped');
+            }
+
+            function closeCards(indices) {
+                indices.forEach(idx => {
+                    if (!matched[idx]) {
+                        const card = document.querySelector(`.card[data-index="${idx}"]`);
+                        if (card) {
+                            const span = card.querySelector('.card-content');
+                            if (span) span.textContent = '?';
+                            card.classList.remove('flipped');
+                        }
+                    }
+                });
+            }
+
+            resetBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                initGame();
+            });
+
+            initGame();
+        })();
+    </script>
+</body>
+</html>
